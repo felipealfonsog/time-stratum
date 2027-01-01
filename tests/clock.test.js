@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measure,clockNow,choose,timeParts} from '../public/assets/clock.js';
+import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/clock.js';
 const response={state:'synchronized',source:'nist',sendMs:100010,receiveMs:100000,uncertaintyMs:4,sampleAgeMs:0};
 test('compensates HTTP delay minus backend processing',()=>{
  const r=measure(response,10,50);
@@ -22,4 +22,11 @@ test('UTC midnight, local zone information and 12-hour conversion',()=>{
  assert.equal(timeParts(t,'UTC','12').hms,'12:00:01');
  assert.equal(timeParts(t,'UTC','12').period,'AM');
  assert.equal(timeParts(t,'America/New_York','24').hms,'19:00:01');
+});
+
+test('quartz is stepped, mechanical is quantized, sweep is continuous',()=>{
+ assert.equal(secondPosition(42,999,'tick'),42);
+ assert.equal(secondPosition(42,999,'beat'),42.875);
+ assert.equal(secondPosition(42,500,'sweep'),42.5);
+ assert.equal(secondPosition(43,0,'tick'),43);
 });

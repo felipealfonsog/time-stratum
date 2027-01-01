@@ -1,0 +1,31 @@
+name: NIST connectivity diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nist-diagnostic
+  cancel-in-progress: false
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Query NIST once
+        shell: bash
+        run: |
+          mkdir -p diagnostic
+          date -u +%FT%TZ > diagnostic/queried-at-utc.txt
+          php tests/live.php > diagnostic/ntp-sample.json 2> diagnostic/error.log
+      - name: Store diagnostic data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nist-diagnostic
+          path: diagnostic/
+          retention-days: 7

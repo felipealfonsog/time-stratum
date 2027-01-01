@@ -28,19 +28,27 @@
 <div><span>Last successful sync</span><strong id="last-sync">—</strong></div>
 </section>
 <p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
-<footer>Time Stratum <span>v0.1.0</span></footer>
+<footer>Time Stratum <span>v0.2.0</span></footer>
 </main>
 <dialog id="settings">
 <form method="dialog" id="settings-form">
-<h2>Settings</h2>
+<h2>Settings</h2><p class="settings-help">Customize your clock. Changes are saved on this device.</p><fieldset><legend>Time reference</legend>
 <label>Time source <select id="server"><option value="nist">NIST · time.nist.gov</option><option value="cloudflare">Cloudflare · time.cloudflare.com</option><option value="pool">NTP Pool · pool.ntp.org</option><option value="google">Google · time.google.com</option></select></label>
 <label class="check"><input type="checkbox" id="fallback" checked> Automatic same-timescale fallback</label>
-<label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option></select></label>
+<label>Sync interval <select id="interval"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="0">Manual only</option></select></label></fieldset><fieldset><legend>Time and date</legend><label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option></select></label>
 <label>Time format <select id="format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
-<label>Fractional digits <select id="digits"><option value="3">Milliseconds</option><option value="2">Centiseconds</option><option value="0">None</option></select></label>
-<label>Display <select id="display"><option value="both">Analog and digital</option><option value="analog">Analog</option><option value="digital">Digital</option></select></label>
-<label>Theme <select id="theme"><option value="dark">Graphite</option><option value="light">Ivory</option><option value="amber">Amber</option></select></label>
-<label class="check"><input type="checkbox" id="sweep" checked> Smooth second hand</label>
+<label>Fractional digits <select id="digits"><option value="3">Milliseconds</option><option value="2">Centiseconds</option><option value="1">Tenths of a second</option><option value="0">None</option></select></label>
+<label class="check"><input type="checkbox" id="showDate" checked> Show date</label><label>Date format <select id="dateFormat"><option value="long">Long date</option><option value="iso">ISO 8601 (YYYY-MM-DD)</option><option value="short">Short date</option></select></label></fieldset><fieldset><legend>Clock face</legend><label>Display <select id="display"><option value="both">Analog and digital</option><option value="analog">Analog</option><option value="digital">Digital</option></select></label>
+<label>Theme <select id="theme"><option value="dark">Graphite</option><option value="light">Ivory</option><option value="amber">Amber</option><option value="midnight">Midnight</option><option value="mono">Monochrome</option><option value="forest">Forest</option></select></label>
+<label>Second hand movement <select id="movement"><option value="tick">Quartz · one tick per second</option><option value="sweep">Automatic · smooth sweep</option><option value="beat">Mechanical · eight steps per second</option></select></label>
+<label>Dial numerals <select id="numerals"><option value="quarters">12 / 3 / 6 / 9</option><option value="arabic">Arabic · 1–12</option><option value="roman">Roman · I–XII</option><option value="none">No numerals</option></select></label>
+<label>Dial markers <select id="markers"><option value="lines">Lines</option><option value="dots">Dots</option><option value="hours">Hour markers only</option><option value="none">None</option></select></label>
+<label>Hands <select id="hands"><option value="classic">Classic</option><option value="thin">Thin</option><option value="bold">Bold</option></select></label>
+<label>Clock size <select id="clockSize"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+<label class="check"><input type="checkbox" id="showSeconds" checked> Show second hand</label>
+<label class="check"><input type="checkbox" id="showDiagnostics" checked> Show synchronization diagnostics</label></fieldset>
+<fieldset><legend>Sound and screen</legend><label class="check"><input type="checkbox" id="tickSound"> Audible tick-tock (optional)</label><label>Tick volume <input type="range" id="volume" min="0" max="100" value="25"></label><label class="check"><input type="checkbox" id="keepAwake"> Keep screen awake when supported</label></fieldset>
+<button type="button" id="reset">Restore defaults</button>
 <div class="actions"><button value="cancel">Cancel</button><button value="save" class="primary">Apply</button></div>
 </form>
 </dialog>

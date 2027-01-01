@@ -27,3 +27,11 @@ export function timeParts(epoch,zone,format) {
   return {hour,minute:Number(p.minute),second:Number(p.second),period,
     hms:String(shown).padStart(2,'0')+':'+p.minute+':'+p.second};
 }
+
+// Quantize the second hand without reducing the precision of the digital readout.
+export function secondPosition(second, milliseconds, movement) {
+  const fraction=Math.max(0,Math.min(999,milliseconds))/1000;
+  if(movement==='sweep')return second+fraction;
+  if(movement==='beat')return second+Math.floor(fraction*8)/8;
+  return second;
+}

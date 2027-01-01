@@ -1,21 +1,51 @@
-import {measure,clockNow,choose,timeParts} from './clock.js';
+import {measure,clockNow,choose,timeParts,secondPosition} from './clock.js';
 const $=id=>document.getElementById(id);
-const defaults={server:'nist',fallback:true,zone:'local',format:'24',digits:'3',display:'both',theme:'dark',sweep:true};
+const defaults={server:'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false};
+const preview=!!document.querySelector('meta[name=static-preview]');
 let prefs={...defaults};
-try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum')||'{}')};}catch{}
-for(const key of ['zone','format','digits','display','theme']) if(![...$(key).options].some(o=>o.value===prefs[key])) prefs[key]=defaults[key];
+try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum-v2')||'{}')};}catch{}
+if(typeof Intl.supportedValuesOf==='function'){
+  for(const zone of Intl.supportedValuesOf('timeZone')){
+    if([...$('zone').options].some(o=>o.value===zone))continue;
+    const option=document.createElement('option');option.value=zone;option.textContent=zone.replaceAll('_',' ');$('zone').append(option);
+  }
+}
+for(const key of Object.keys(defaults).filter(k=>$(k).tagName==='SELECT'&&k!=='server')) if(![...$(key).options].some(o=>o.value===prefs[key])) prefs[key]=defaults[key];
 let reference=null, syncing=false, generation=0, lastSync=null, lastFrame=performance.now(), lastWall=Date.now(), parts, partKey='', formatter, dateKey='';
 const canvas=$('dial'), ctx=canvas.getContext('2d');
-let colors={};
+let colors={}, timer=null, wakeLock=null, audio=null, lastTick=null;
+async function screenWake(){
+  if(wakeLock){try{await wakeLock.release();}catch{}wakeLock=null;}
+  if(prefs.keepAwake&&!document.hidden&&navigator.wakeLock){try{wakeLock=await navigator.wakeLock.request('screen');}catch{}}
+}
+function enableAudio(){
+  if(!prefs.tickSound)return;
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
+}
+function tick(epoch){
+  const sec=Math.floor(epoch/1000);
+  if(lastTick===sec)return;
+  const previous=lastTick;lastTick=sec;
+  if(previous===null||!prefs.tickSound||!audio||audio.state!=='running'||document.hidden)return;
+  const t=audio.currentTime, oscillator=audio.createOscillator(), gain=audio.createGain();
+  oscillator.type='triangle';oscillator.frequency.setValueAtTime(sec%2?1500:1100,t);
+  gain.gain.setValueAtTime(Math.max(.0001,Number(prefs.volume)/100*.12),t);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.035);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(t);oscillator.stop(t+.04);
+}
+function setSyncTimer(){
+  clearInterval(timer);const interval=Number(prefs.interval);
+  if(interval>0&&!preview)timer=setInterval(()=>void sync(),interval*1000);
+}
 function apply(){
   document.documentElement.dataset.theme=prefs.theme;
   const css=getComputedStyle(document.documentElement);
   colors=Object.fromEntries(['dial','hand','accent','line'].map(k=>[k,css.getPropertyValue('--'+k).trim()]));
   canvas.hidden=prefs.display==='digital'; $('digital').hidden=prefs.display==='analog';
+  canvas.dataset.size=prefs.clockSize;$('date').hidden=!prefs.showDate;document.querySelector('.telemetry').hidden=!prefs.showDiagnostics;
   $('zone-label').textContent=prefs.zone==='local'?(Intl.DateTimeFormat().resolvedOptions().timeZone||'Local'):prefs.zone;
-  const options={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  const options=prefs.dateFormat==='long'?{weekday:'long',year:'numeric',month:'long',day:'numeric'}:{year:'numeric',month:'2-digit',day:'2-digit'};
   if(prefs.zone!=='local')options.timeZone=prefs.zone;
-  formatter=new Intl.DateTimeFormat('en-GB',options);partKey='';dateKey='';
+  formatter=new Intl.DateTimeFormat(prefs.dateFormat==='iso'?'en-CA':'en-GB',options);partKey='';dateKey='';setSyncTimer();
 }
 function draw(p,ms){
   if(canvas.hidden)return;
@@ -25,16 +55,20 @@ function draw(p,ms){
   ctx.setTransform(r/220,0,0,r/220,r,r);ctx.clearRect(-220,-220,440,440);
   ctx.strokeStyle=colors.line;ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,208,0,Math.PI*2);ctx.stroke();
   for(let i=0;i<60;i++){
+    if(prefs.markers==='none'||(prefs.markers==='hours'&&i%5!==0))continue;
     ctx.save();ctx.rotate(i*Math.PI/30);ctx.strokeStyle=i%5===0?colors.dial:colors.line;ctx.lineWidth=i%5===0?3:1.5;
-    ctx.beginPath();ctx.moveTo(0,-198);ctx.lineTo(0,i%5===0?-179:-190);ctx.stroke();ctx.restore();
+    ctx.beginPath();if(prefs.markers==='dots'){ctx.fillStyle=i%5===0?colors.dial:colors.line;ctx.arc(0,-191,i%5===0?4:2,0,Math.PI*2);ctx.fill();}else{ctx.moveTo(0,-198);ctx.lineTo(0,i%5===0?-179:-190);ctx.stroke();}ctx.restore();
   }
   ctx.font='17px system-ui'; ctx.fillStyle=colors.dial;ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const n of [12,3,6,9]){const a=n*Math.PI/6;ctx.fillText(String(n),160*Math.sin(a),-160*Math.cos(a));}
+  const numerals=prefs.numerals==='none'?[]:prefs.numerals==='quarters'?[12,3,6,9]:Array.from({length:12},(_,i)=>i+1);
+  const romans=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  for(const n of numerals){const a=n*Math.PI/6;ctx.fillText(prefs.numerals==='roman'?romans[n-1]:String(n),160*Math.sin(a),-160*Math.cos(a));}
   function hand(angle,length,width,color,tail=0){ctx.save();ctx.rotate(angle);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,tail);ctx.lineTo(0,-length);ctx.stroke();ctx.restore();}
-  const s=p.second+(prefs.sweep?ms/1000:0);
-  hand((p.hour%12+p.minute/60+s/3600)*Math.PI/6,108,8,colors.hand);
-  hand((p.minute+s/60)*Math.PI/30,155,5,colors.dial);
-  hand(s*Math.PI/30,184,2,colors.accent,25);
+  const s=secondPosition(p.second,ms,prefs.movement);
+  const widths=prefs.hands==='thin'?[4,2,1.5]:prefs.hands==='bold'?[12,8,3]:[8,5,2];
+  hand((p.hour%12+p.minute/60+s/3600)*Math.PI/6,108,widths[0],colors.hand);
+  hand((p.minute+s/60)*Math.PI/30,155,widths[1],colors.dial);
+  if(prefs.showSeconds)hand(s*Math.PI/30,184,widths[2],colors.accent,25);
   ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fillStyle=colors.accent;ctx.fill();
 }
 const msText=n=>Number.isFinite(n)?n.toFixed(1)+' ms':'—';
@@ -62,11 +96,11 @@ function frame(mono){
   const key=Math.floor(epoch/1000)+'|'+prefs.zone+'|'+prefs.format;
   if(key!==partKey){parts=timeParts(epoch,prefs.zone,prefs.format);partKey=key;$('hms').textContent=parts.hms;$('period').textContent=parts.period;}
   const n=Number(prefs.digits);$('fraction').textContent=n?'.'+String(ms).padStart(3,'0').slice(0,n):'';
-  const date=formatter.format(new Date(epoch));if(date!==dateKey){$('date').textContent=date;dateKey=date;}
-  draw(parts,ms);if(mono-diagAt>300){diagnostics(mono);diagAt=mono;}requestAnimationFrame(frame);
+  const date=prefs.dateFormat==='iso'?(()=>{const a=Object.fromEntries(formatter.formatToParts(new Date(epoch)).map(x=>[x.type,x.value]));return a.year+'-'+a.month+'-'+a.day;})():formatter.format(new Date(epoch));if(date!==dateKey){$('date').textContent=date;dateKey=date;}
+  tick(epoch);draw(parts,ms);if(mono-diagAt>300){diagnostics(mono);diagAt=mono;}requestAnimationFrame(frame);
 }
 async function sync(){
-  if(syncing)return;
+  if(syncing||preview)return;
   syncing=true;const run=++generation;$('sync').disabled=true;$('notice').textContent='Measuring time reference and network delay…';
   const selection=prefs.server, fallback=prefs.fallback;
   const samples=[];
@@ -94,12 +128,12 @@ $('settings').addEventListener('close',()=>{
   if($('settings').returnValue!=='save')return;
   const before=prefs.server+'|'+prefs.fallback;
   for(const k of Object.keys(defaults)){const el=$(k);prefs[k]=el.type==='checkbox'?el.checked:el.value;}
-  try{localStorage.setItem('time-stratum',JSON.stringify(prefs));}catch{}
-  apply();if(before!==prefs.server+'|'+prefs.fallback){reference=null;generation++;void sync();}
+  try{localStorage.setItem('time-stratum-v2',JSON.stringify(prefs));}catch{}
+  apply();enableAudio();void screenWake();if(before!==prefs.server+'|'+prefs.fallback){reference=null;generation++;void sync();}
 });
 $('sync').onclick=()=>void sync();
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('notice').textContent='Full screen is unavailable here. Add Time Stratum to the Home Screen for standalone viewing.';}catch{$('notice').textContent='Full screen is not available in this browser.';}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){void screenWake();void sync();}});
 window.addEventListener('online',()=>void sync());
 async function loadSources(){try{
   const r=await fetch('api/sources.php',{cache:'no-store'});if(!r.ok)throw Error();
@@ -107,5 +141,9 @@ async function loadSources(){try{
   for(const [id,s] of Object.entries(sources)){const el=document.createElement('option');el.value=id;el.textContent=s.label+' · '+s.host;$('server').append(el);}
   if(!Object.hasOwn(sources,prefs.server))prefs.server='nist';
 }catch{}}
-apply();requestAnimationFrame(frame);loadSources().finally(()=>void sync());setInterval(()=>void sync(),60000);
+$('reset').onclick=()=>{for(const [k,v] of Object.entries(defaults)){const el=$(k);if(el.type==='checkbox')el.checked=Boolean(v);else el.value=v;}};
+$('settings-form').addEventListener('submit',e=>{if(e.submitter?.value==='save'&&$('tickSound').checked){try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}}});
+apply();requestAnimationFrame(frame);
+if(preview){$('sync').disabled=true;$('sync').title='NTP requires the PHP backend';$('notice').textContent='Private interface preview · uses your device clock, not an NTP source. The PHP backend will be deployed separately.';}
+else loadSources().finally(()=>void sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

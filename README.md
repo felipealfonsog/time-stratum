@@ -2,20 +2,20 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.1.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.2.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
 ## Features
 
-- Analog Canvas dial and digital time with 0, 2 or 3 fractional digits.
+- Analog Canvas dial and digital time with 0, 1, 2 or 3 fractional digits.
 - NTPv4/SNTP client with four-timestamp offset and RTT estimation; 2036 era unfolding, packet/origin/mode/stratum/leap checks.
 - Default NIST source, plus Cloudflare, NTP Pool, Google and administrator-configured sources.
 - Optional fallback to a source with matching configured time-scale policy; no combining of independent upstream timestamps.
 - Monotonic anchors in PHP and JavaScript; HTTP processing/latency correction, lowest-uncertainty selection and estimated jitter.
 - Shared upstream cache and per-source locking; requests limited to once per 256 seconds or longer.
 - Explicit synchronized, holdover and local states; estimated uncertainty, reference age, stratum, NTP/HTTP delay, device offset and last successful browser sync.
-- Time zones including UTC and Santiago; 12/24-hour formats, themes, smooth or stepped seconds, analog/digital/both, local preferences.
+- Time zones including UTC and Santiago; 12/24-hour formats, six themes, quartz (default), smooth or 8-step mechanical seconds, dial/hand customization, audible tick-tock (opt-in), optional wake lock, analog/digital/both, local preferences.
 - Installable PWA on compatible browsers; offline shell with an explicitly unsynchronized device clock when no valid reference is retained.
 
 ## Quick start (Arch Linux)
@@ -84,6 +84,12 @@ The API rejects invalid responses and returns HTTP 503 if no reference is availa
 Optional one-off upstream connectivity test (do not loop):
 
     php tests/live.php
+
+## GitHub Actions NIST diagnostic
+
+Open Actions → NIST connectivity diagnostic → Run workflow to perform a single opt-in NIST query from a GitHub-hosted runner. The workflow records the timestamp, NTP measurement and errors as a private artifact. Do not repeatedly dispatch it; NIST asks for at least 256 seconds between steady-state polls. An outbound UDP firewall may prevent this probe from succeeding. No scheduled workflow is enabled: GitHub schedules may be delayed and a periodically generated timestamp is not a live time reference for visitors. Do not feed runner offsets into the deployed PHP clock; they measure the runner, not your host.
+
+A separately hosted static preview may be used to review the clock face and settings. It explicitly displays device time only; live NTP requires the PHP deployment.
 
 ## Repository layout
 
