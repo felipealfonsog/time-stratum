@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10171c"><meta name="description" content="A precision NTP reference clock.">
+<title>Time Stratum — NTP Reference Clock</title>
+<link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="instrument">
+<header><a class="brand" href="./"><span class="brand-icon">◉</span> TIME <b>STRATUM</b></a><button id="settings-open" aria-label="Settings" title="Settings">Settings</button></header>
+<section class="clock-panel">
+<div class="clock-top"><span id="status" class="status" role="status">LOCAL CLOCK</span><span id="zone-label">LOCAL</span></div>
+<canvas id="dial" width="440" height="440" aria-label="Analog clock"></canvas>
+<div id="digital" class="digital" aria-label="Digital clock"><span id="hms">--:--:--</span><span id="fraction">.---</span><small id="period"></small></div>
+<div id="date" class="date">—</div>
+<div class="actions"><button id="sync">Synchronize</button><button id="fullscreen">Full screen</button></div>
+</section>
+<section class="telemetry" aria-label="Time reference diagnostics">
+<div><span>Time source</span><strong id="source">Device clock</strong></div>
+<div><span>Estimated uncertainty</span><strong id="uncertainty">—</strong></div>
+<div><span>NTP stratum</span><strong id="stratum">—</strong></div>
+<div><span>NTP delay</span><strong id="ntp-rtt">—</strong></div>
+<div><span>HTTP delay / jitter</span><strong id="http-rtt">—</strong></div>
+<div><span>Device clock offset</span><strong id="offset">—</strong></div>
+<div><span>Reference age</span><strong id="age">—</strong></div>
+<div><span>Last successful sync</span><strong id="last-sync">—</strong></div>
+</section>
+<p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
+<footer>Time Stratum <span>v0.1.0</span></footer>
+</main>
+<dialog id="settings">
+<form method="dialog" id="settings-form">
+<h2>Settings</h2>
+<label>Time source <select id="server"><option value="nist">NIST · time.nist.gov</option><option value="cloudflare">Cloudflare · time.cloudflare.com</option><option value="pool">NTP Pool · pool.ntp.org</option><option value="google">Google · time.google.com</option></select></label>
+<label class="check"><input type="checkbox" id="fallback" checked> Automatic same-timescale fallback</label>
+<label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option></select></label>
+<label>Time format <select id="format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+<label>Fractional digits <select id="digits"><option value="3">Milliseconds</option><option value="2">Centiseconds</option><option value="0">None</option></select></label>
+<label>Display <select id="display"><option value="both">Analog and digital</option><option value="analog">Analog</option><option value="digital">Digital</option></select></label>
+<label>Theme <select id="theme"><option value="dark">Graphite</option><option value="light">Ivory</option><option value="amber">Amber</option></select></label>
+<label class="check"><input type="checkbox" id="sweep" checked> Smooth second hand</label>
+<div class="actions"><button value="cancel">Cancel</button><button value="save" class="primary">Apply</button></div>
+</form>
+</dialog>
+<script type="module" src="assets/app.js"></script>
+</body></html>
