@@ -1,10 +1,23 @@
+import {webSources,webMeasure} from './web-time.js';
 import {createWakeController} from './wake.js';
 import {measure,clockNow,choose,timeParts,secondPosition} from './clock.js';
 const $=id=>document.getElementById(id);
-const defaults={server:'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false,wakeFullscreen:true};
+const defaults={server:document.querySelector('meta[name=static-preview]')?'exact':'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false,wakeFullscreen:true};
 const preview=!!document.querySelector('meta[name=static-preview]');
 let prefs={...defaults};
 try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum-v2')||'{}')};}catch{}
+if(preview){
+  $('server').replaceChildren(...Object.entries(webSources).map(([id,s])=>new Option(s.label,id)));
+  if(!Object.hasOwn(webSources,prefs.server))prefs.server=defaults.server;
+  $('source-help').hidden=false;
+  $('source-help').textContent='Web edition: HTTPS time references only. Direct NIST/NTP requires the PHP edition.';
+  $('fallback-label').textContent='Allow alternate HTTPS provider';
+  $('provider-credit').hidden=false;
+  $('stratum').previousElementSibling.textContent='Reported upstream stratum';
+  $('age').previousElementSibling.textContent='Reported reference age';
+  $('interval').querySelector('option[value="30"]').disabled=true;
+  if(prefs.interval==='30')prefs.interval='60';
+}
 if(typeof Intl.supportedValuesOf==='function'){
   for(const zone of Intl.supportedValuesOf('timeZone')){
     if([...$('zone').options].some(o=>o.value===zone))continue;
@@ -16,6 +29,14 @@ let reference=null, syncing=false, generation=0, lastSync=null, lastFrame=perfor
 const canvas=$('dial'), ctx=canvas.getContext('2d');
 let colors={}, timer=null, audio=null, lastTick=null, immersive=false;
 const fullscreenActive=()=>Boolean(document.fullscreenElement)||immersive;
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const nativeAvailable=()=>Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+let previousScroll=null;
+function installHint(){
+  const hint=$('presentation-hint');
+  hint.hidden=standalone()||Boolean(document.fullscreenElement)||nativeAvailable()&&!immersive;
+  hint.textContent=immersive?'Immersive view · install from Safari to remove browser bars.':'On iPhone: open in Safari, Share → Add to Home Screen → Open as Web App.';
+}
 const wake=createWakeController({
   request:navigator.wakeLock?()=>navigator.wakeLock.request('screen'):null,
   desired:()=>prefs.keepAwake||(prefs.wakeFullscreen&&fullscreenActive()),
@@ -29,7 +50,12 @@ const wake=createWakeController({
 });
 function screenWake(){return wake.sync();}
 function updateFullscreen(){
-  document.documentElement.dataset.clockMode=fullscreenActive()?'fullscreen':'normal';
+  const active=fullscreenActive();
+  if(active&&previousScroll===null)previousScroll=window.scrollY;
+  document.documentElement.dataset.clockMode=active?'fullscreen':'normal';
+  if(active)window.scrollTo(0,0);
+  else if(previousScroll!==null){window.scrollTo(0,previousScroll);previousScroll=null;}
+  installHint();
   $('fullscreen').textContent=fullscreenActive()?'Exit full screen':'Full screen';
   $('fullscreen').setAttribute('aria-pressed',String(fullscreenActive()));
   void screenWake();
@@ -42,7 +68,7 @@ async function toggleFullscreen(){
   }
   // iPhone browsers may not implement element fullscreen. In that case an
   // immersive viewport layout works without pretending browser chrome is hidden.
-  if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+  if(nativeAvailable()&&!standalone()){
     try{await document.documentElement.requestFullscreen();}catch{immersive=true;}
   }else immersive=true;
   updateFullscreen();
@@ -64,7 +90,7 @@ function tick(epoch){
 }
 function setSyncTimer(){
   clearInterval(timer);const interval=Number(prefs.interval);
-  if(interval>0&&!preview)timer=setInterval(()=>void sync(),interval*1000);
+  if(interval>0)timer=setInterval(()=>void sync(),Math.max(preview?60:0,interval)*1000);
 }
 function apply(){
   document.documentElement.dataset.theme=prefs.theme;
@@ -106,14 +132,14 @@ function diagnostics(mono){
   const r=reference, elapsed=r?mono-r.mono:0;
   const valid=r&&elapsed>=0&&r.sampleAgeMs+elapsed<=3600000;
   if(r&&!valid){reference=null;return diagnostics(mono);}
-  const state=r?(r.state==='holdover'||elapsed>90000?'holdover':'synchronized'):'local';
-  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?'NTP SYNCHRONIZED':state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
+  const state=r?(r.state==='holdover'||elapsed>Math.max(90000,Number(prefs.interval)*1500)?'holdover':'synchronized'):'local';
+  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?(preview?(r.uncertaintyKnown===false?'HTTPS TIME':'HTTPS REFERENCE'):'NTP SYNCHRONIZED'):state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
   $('source').textContent=r?r.host+' · '+r.timescale:'Device clock';
-  $('uncertainty').textContent=r?'± '+msText(r.uncertainty+elapsed*.0001):'—';
-  $('stratum').textContent=r?String(r.stratum):'—';$('ntp-rtt').textContent=r?msText(r.ntpRttMs):'—';
+  $('uncertainty').textContent=r&&r.uncertaintyKnown!==false?'± '+msText(r.uncertainty+elapsed*.0001):'—';
+  $('stratum').textContent=r&&Number.isInteger(r.stratum)?String(r.stratum):'—';$('ntp-rtt').textContent=r?msText(r.ntpRttMs):'—';
   $('http-rtt').textContent=r?msText(r.httpDelay)+' / '+msText(r.jitter):'—';
   $('offset').textContent=r?msText(clockNow(r,mono)-Date.now()):'—';
-  $('age').textContent=r?Math.floor((r.sampleAgeMs+elapsed)/1000)+' s':'—';
+  $('age').textContent=r&&r.ageKnown!==false?Math.floor((r.sampleAgeMs+elapsed)/1000)+' s':'—';
   $('last-sync').textContent=lastSync?new Date(lastSync).toISOString().replace('T',' ').replace('Z',' UTC'):'—';
 }
 let diagAt=0;
@@ -130,12 +156,26 @@ function frame(mono){
   tick(epoch);draw(parts,ms);if(mono-diagAt>300){diagnostics(mono);diagAt=mono;}requestAnimationFrame(frame);
 }
 async function sync(){
-  if(syncing||preview)return;
+  if(syncing)return;
   syncing=true;const run=++generation;$('sync').disabled=true;$('notice').textContent='Measuring time reference and network delay…';
   const selection=prefs.server, fallback=prefs.fallback;
   const samples=[];
   try{
-    for(let i=0;i<3;i++){
+    if(preview){
+      const ids=[selection,...(fallback?Object.keys(webSources).filter(id=>id!==selection):[])];
+      for(const id of ids){
+        for(let i=0;i<2;i++){
+          const start=performance.now();
+          try{
+            const response=await fetch(webSources[id].url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+            if(!response.ok)break;
+            const data=await response.json(),end=performance.now();
+            samples.push(webMeasure(id,data,start,end));
+          }catch{break;}
+        }
+        if(samples.length)break;
+      }
+    }else for(let i=0;i<3;i++){
       const start=performance.now();
       let response;try{response=await fetch('api/time.php?source='+encodeURIComponent(selection)+'&fallback='+(fallback?'1':'0'),{cache:'no-store',signal:AbortSignal.timeout(12000)});}catch{break;}
       if(!response.ok)break;
@@ -144,11 +184,11 @@ async function sync(){
     }
     if(run!==generation)return;
     const next=choose(samples);reference=next;lastSync=clockNow(next);
-    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+'Uncertainty is an estimate, not a precision guarantee.';
+    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+(preview?'HTTPS, not direct NTP. '+(next.uncertaintyKnown===false?'Provider uncertainty unknown.':'Uncertainty is estimated.'):'Uncertainty is an estimate, not a precision guarantee.');
   }catch{
     if(run===generation){
       if(reference)reference={...reference,state:'holdover'};
-      $('notice').textContent=reference?'Sync unavailable; retaining the previous reference temporarily.':'NTP unavailable. Showing unsynchronized device time.';
+      $('notice').textContent=reference?'Sync unavailable; retaining the previous reference temporarily.':(preview?'HTTPS time unavailable. Showing unsynchronized device time.':'NTP unavailable. Showing unsynchronized device time.');
     }
   }finally{syncing=false;$('sync').disabled=false;if(run!==generation)void sync();}
 }
@@ -178,7 +218,7 @@ async function loadSources(){try{
 }catch{}}
 $('reset').onclick=()=>{for(const [k,v] of Object.entries(defaults)){const el=$(k);if(el.type==='checkbox')el.checked=Boolean(v);else el.value=v;}};
 $('settings-form').addEventListener('submit',e=>{if(e.submitter?.value==='save'&&$('tickSound').checked){try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}}});
-apply();updateFullscreen();requestAnimationFrame(frame);
-if(preview){$('sync').disabled=true;$('sync').title='NTP requires the PHP backend';$('notice').textContent='Static interface preview · uses your device clock, not NTP. The PHP backend must run on a PHP-enabled host.';}
+apply();if(standalone())immersive=true;updateFullscreen();requestAnimationFrame(frame);
+if(preview)void sync();
 else loadSources().finally(()=>void sync());
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

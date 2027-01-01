@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10171c"><meta name="description" content="A precision NTP reference clock.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#10171c"><meta name="description" content="A precision NTP reference clock.">
 <title>Time Stratum — NTP Reference Clock</title>
 <link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg">
 <link rel="stylesheet" href="assets/style.css">
@@ -17,6 +17,7 @@
 <div id="date" class="date">—</div>
 <div class="actions"><button id="sync">Synchronize</button><button id="fullscreen" aria-pressed="false">Full screen</button></div>
 <button id="wake-status" class="wake-status" type="button" hidden aria-live="polite"></button>
+<p id="presentation-hint" class="presentation-hint" hidden></p>
 </section>
 <section class="telemetry" aria-label="Time reference diagnostics">
 <div><span>Time source</span><strong id="source">Device clock</strong></div>
@@ -28,14 +29,15 @@
 <div><span>Reference age</span><strong id="age">—</strong></div>
 <div><span>Last successful sync</span><strong id="last-sync">—</strong></div>
 </section>
+<p id="provider-credit" hidden>Web time provider: <a href="https://exact-time.eu/time-api" rel="noopener noreferrer">Exact Time EU</a> · Alternative: <a href="https://timeapi.io/" rel="noopener noreferrer">TimeAPI.io</a>.</p>
 <p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
-<footer>Time Stratum <span>v0.3.0</span></footer>
+<footer>Time Stratum <span>v0.4.0</span></footer>
 </main>
 <dialog id="settings">
 <form method="dialog" id="settings-form">
-<h2>Settings</h2><p class="settings-help">Customize your clock. Changes are saved on this device.</p><fieldset><legend>Time reference</legend>
+<h2>Settings</h2><p class="settings-help">Customize your clock. Changes are saved on this device.</p><fieldset><legend>Time reference</legend><p id="source-help" class="settings-help" hidden></p>
 <label>Time source <select id="server"><option value="nist">NIST · time.nist.gov</option><option value="cloudflare">Cloudflare · time.cloudflare.com</option><option value="pool">NTP Pool · pool.ntp.org</option><option value="google">Google · time.google.com</option></select></label>
-<label class="check"><input type="checkbox" id="fallback" checked> Automatic same-timescale fallback</label>
+<label class="check"><input type="checkbox" id="fallback" checked> <span id="fallback-label">Automatic same-timescale fallback</span></label>
 <label>Sync interval <select id="interval"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="0">Manual only</option></select></label></fieldset><fieldset><legend>Time and date</legend><label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option></select></label>
 <label>Time format <select id="format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
 <label>Fractional digits <select id="digits"><option value="3">Milliseconds</option><option value="2">Centiseconds</option><option value="1">Tenths of a second</option><option value="0">None</option></select></label>
