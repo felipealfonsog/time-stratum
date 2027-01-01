@@ -4,13 +4,17 @@ import {measure,clockNow,choose,timeParts,secondPosition} from './clock.js';
 const $=id=>document.getElementById(id);
 const defaults={server:document.querySelector('meta[name=static-preview]')?'exact':'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false,wakeFullscreen:true};
 const preview=!!document.querySelector('meta[name=static-preview]');
+const webRelay=document.querySelector('meta[name=nist-relay]')?.content||'';
+if(webRelay)webSources['nist-daytime']={label:'NIST · time.nist.gov (DAYTIME/TCP)',url:webRelay};
+if(preview&&webRelay)defaults.server='nist-daytime';
+function localStorageSafe(key){try{return localStorage.getItem(key)}catch{return null}}
 let prefs={...defaults};
 try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum-v2')||'{}')};}catch{}
 if(preview){
   $('server').replaceChildren(...Object.entries(webSources).map(([id,s])=>new Option(s.label,id)));
-  if(!Object.hasOwn(webSources,prefs.server))prefs.server=defaults.server;
+  if(!Object.hasOwn(webSources,prefs.server)||webRelay&&!localStorageSafe('time-stratum-source-v041'))prefs.server=defaults.server;
   $('source-help').hidden=false;
-  $('source-help').textContent='Web edition: HTTPS time references only. Direct NIST/NTP requires the PHP edition.';
+  $('source-help').textContent='Web edition: NIST DAYTIME uses a dedicated HTTPS relay when configured; true NTP (UDP) requires the PHP edition.';
   $('fallback-label').textContent='Allow alternate HTTPS provider';
   $('provider-credit').hidden=false;
   $('stratum').previousElementSibling.textContent='Reported upstream stratum';
@@ -133,10 +137,12 @@ function diagnostics(mono){
   const valid=r&&elapsed>=0&&r.sampleAgeMs+elapsed<=3600000;
   if(r&&!valid){reference=null;return diagnostics(mono);}
   const state=r?(r.state==='holdover'||elapsed>Math.max(90000,Number(prefs.interval)*1500)?'holdover':'synchronized'):'local';
-  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?(preview?(r.uncertaintyKnown===false?'HTTPS TIME':'HTTPS REFERENCE'):'NTP SYNCHRONIZED'):state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
+  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?(preview?(r.source==='nist-daytime'?'NIST · DAYTIME':r.uncertaintyKnown===false?'HTTPS TIME':'HTTPS REFERENCE'):'NTP SYNCHRONIZED'):state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
   $('source').textContent=r?r.host+' · '+r.timescale:'Device clock';
   $('uncertainty').textContent=r&&r.uncertaintyKnown!==false?'± '+msText(r.uncertainty+elapsed*.0001):'—';
-  $('stratum').textContent=r&&Number.isInteger(r.stratum)?String(r.stratum):'—';$('ntp-rtt').textContent=r?msText(r.ntpRttMs):'—';
+  $('stratum').textContent=r&&Number.isInteger(r.stratum)?String(r.stratum):'—';
+  $('ntp-rtt').previousElementSibling.textContent=r?.source==='nist-daytime'?'NIST TCP query (not NTP)':'NTP delay';
+  $('ntp-rtt').textContent=r?msText(r.source==='nist-daytime'?r.tcpQueryMs:r.ntpRttMs):'—';
   $('http-rtt').textContent=r?msText(r.httpDelay)+' / '+msText(r.jitter):'—';
   $('offset').textContent=r?msText(clockNow(r,mono)-Date.now()):'—';
   $('age').textContent=r&&r.ageKnown!==false?Math.floor((r.sampleAgeMs+elapsed)/1000)+' s':'—';
@@ -155,6 +161,10 @@ function frame(mono){
   const date=prefs.dateFormat==='iso'?(()=>{const a=Object.fromEntries(formatter.formatToParts(new Date(epoch)).map(x=>[x.type,x.value]));return a.year+'-'+a.month+'-'+a.day;})():formatter.format(new Date(epoch));if(date!==dateKey){$('date').textContent=date;dateKey=date;}
   tick(epoch);draw(parts,ms);if(mono-diagAt>300){diagnostics(mono);diagAt=mono;}requestAnimationFrame(frame);
 }
+async function timedFetch(url,options,timeout){
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeout);
+  try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}
+}
 async function sync(){
   if(syncing)return;
   syncing=true;const run=++generation;$('sync').disabled=true;$('notice').textContent='Measuring time reference and network delay…';
@@ -167,7 +177,7 @@ async function sync(){
         for(let i=0;i<2;i++){
           const start=performance.now();
           try{
-            const response=await fetch(webSources[id].url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+            const response=await timedFetch(webSources[id].url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'},12000);
             if(!response.ok)break;
             const data=await response.json(),end=performance.now();
             samples.push(webMeasure(id,data,start,end));
@@ -184,7 +194,7 @@ async function sync(){
     }
     if(run!==generation)return;
     const next=choose(samples);reference=next;lastSync=clockNow(next);
-    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+(preview?'HTTPS, not direct NTP. '+(next.uncertaintyKnown===false?'Provider uncertainty unknown.':'Uncertainty is estimated.'):'Uncertainty is an estimate, not a precision guarantee.');
+    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+(preview?(next.source==='nist-daytime'?'NIST DAYTIME/TCP, not NTP; stratum unavailable. ':'HTTPS, not direct NTP. ')+(next.uncertaintyKnown===false?'Provider uncertainty unknown.':'Uncertainty is estimated.'):'Uncertainty is an estimate, not a precision guarantee.');
   }catch{
     if(run===generation){
       if(reference)reference={...reference,state:'holdover'};
@@ -198,7 +208,7 @@ $('settings').addEventListener('close',()=>{
   if($('settings').returnValue!=='save')return;
   const before=prefs.server+'|'+prefs.fallback;
   for(const k of Object.keys(defaults)){const el=$(k);prefs[k]=el.type==='checkbox'?el.checked:el.value;}
-  try{localStorage.setItem('time-stratum-v2',JSON.stringify(prefs));}catch{}
+  try{localStorage.setItem('time-stratum-v2',JSON.stringify(prefs));if(webRelay)localStorage.setItem('time-stratum-source-v041','1');}catch{}
   apply();enableAudio();void screenWake();if(before!==prefs.server+'|'+prefs.fallback){reference=null;generation++;void sync();}
 });
 $('sync').onclick=()=>void sync();

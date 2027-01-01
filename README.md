@@ -2,7 +2,7 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.4.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.4.1 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
@@ -32,11 +32,16 @@ Open http://127.0.0.1:8080. Node.js is only needed to run the JS unit tests; it 
 
 ## GitHub Pages preview
 
-The GitHub Pages workflow builds a static preview from an allowlist of public frontend files, never PHP, configuration, tests or ZIP archives. It uses a JavaScript-only HTTPS time adapter, defaulting to [Exact Time EU](https://exact-time.eu/time-api) (provider-reported PTB reference) with optional [TimeAPI.io](https://timeapi.io/) fallback (upstream uncertainty and stratum unknown). Direct NIST/UDP still requires PHP. The adapter requests two samples, takes the lowest estimated delay and advances time with the monotonic browser clock. Polling is limited to once per minute or longer automatically; if both sources fail, the device clock or a prior reference is clearly labeled. HTTPS is not direct NTP. Any stratum shown on this edition is reported by the provider, not measured in the browser. The third-party provider receives your IP address and ordinary HTTP request metadata; no keys, cookies or referrer are sent by Time Stratum. The providers have no guaranteed availability. Enable Settings → Pages → GitHub Actions, then run the Pages preview workflow. Subsequent pushes to main redeploy it. For a GitHub Free personal account the repository must be public.
+The GitHub Pages workflow builds a JavaScript-only edition from an allowlist of public frontend files, never PHP, configuration, tests or ZIP archives. It uses a JavaScript-only HTTPS time adapter, defaulting to [Exact Time EU](https://exact-time.eu/time-api) (provider-reported PTB reference) with optional [TimeAPI.io](https://timeapi.io/) fallback (upstream uncertainty and stratum unknown). Direct NIST/UDP still requires PHP. The adapter requests two samples, takes the lowest estimated delay and advances time with the monotonic browser clock. Polling is limited to once per minute or longer automatically; if both sources fail, the device clock or a prior reference is clearly labeled. HTTPS is not direct NTP. Any stratum shown on this edition is reported by the provider, not measured in the browser. The third-party provider receives your IP address and ordinary HTTP request metadata; no keys, cookies or referrer are sent by Time Stratum. The providers have no guaranteed availability. Enable Settings → Pages → GitHub Actions, then run the Pages preview workflow. Subsequent pushes to main redeploy it. For a GitHub Free personal account the repository must be public.
+
+Each release uses a unique assets directory and an optional release-specific HTML entry point to avoid stale browser/service-worker code.
 
 Expected project URL: https://felipealfonsog.github.io/time-stratum/
 
 Fullscreen requests a screen wake lock by default. When a browser does not support native fullscreen, a distraction-free viewport layout is used. On iPhone, open the URL in Safari, use Share → Add to Home Screen, enable Open as Web App and launch the icon. The standalone PWA starts in immersive clock view, without ordinary Safari browser chrome. The iOS status and home indicators remain under system control. The same fullscreen button uses native fullscreen where supported, otherwise a fixed, safe-area-aware viewport layout; exiting restores the prior scroll position. The wake lock status reports whether the browser granted the request; the OS may revoke it under low power, backgrounding or explicit device lock. It is released when fullscreen ends unless normal-view wake lock is selected, and re-requested on returning to the active page.
+
+### Optional NIST DAYTIME bridge (Cloudflare Workers)
+The source in `cloudflare/` provides a dedicated HTTPS gateway to `time.nist.gov:13`, using NIST's official DAYTIME protocol and a globally rate-limited Durable Object (one upstream query every 256 seconds, with bounded holdover). It does not expose a general TCP proxy. DAYTIME returns UTC(NIST), server health and a time-advance correction; it does not return NTP stratum or NTP RTT. An estimated uncertainty includes the observed TCP query duration; it is not a certified bound. Configure the bridge HTTPS URL in the `nist-relay` meta element only after deploying and verifying the actual response. The worker is not required for the existing public HTTPS sources. It has not yet been deployed; Cloudflare permissions must be granted. No custom domain/DNS change is needed.
 
 ## Production deployment
 

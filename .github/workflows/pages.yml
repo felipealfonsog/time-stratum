@@ -29,6 +29,7 @@ jobs:
           cp -r public/assets dist/
           cp public/index.html public/manifest.webmanifest public/sw.js dist/
           sed -i 's/<meta charset="utf-8">/<meta charset="utf-8"><meta name="static-preview" content="true">/' dist/index.html
+          cp dist/index.html "dist/release-$(node -p 'require("./package.json").version').html"
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

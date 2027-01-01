@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWakeController} from '../public/assets/wake.js';
+import {createWakeController} from '../public/assets/v0.4.1/wake.js';
 
 function fixture(){
  let wanted=true,visible=true,requests=0,state,lock;

@@ -5,6 +5,10 @@ export const webSources={
   timeapi:{label:'TimeAPI.io · HTTPS (reference unverified)',url:'https://www.timeapi.io/api/Time/current/zone?timeZone=UTC'}
 };
 export function webMeasure(id,data,start,end){
+  if(id==='nist-daytime'){
+    if(data?.source!==id||data.host!=='time.nist.gov'||data.health!==0||data.stratum!==null||data.ntpRttMs!==null||!Number.isFinite(data.tcpQueryMs)||data.tcpQueryMs<0||data.tcpQueryMs>8000||!Number.isFinite(data.sendMs)||data.sendMs<Date.UTC(2000,0,1)||data.sendMs>Date.UTC(2100,0,1)||data.sampleAgeMs>3600000)throw Error('Invalid NIST relay response');
+    return {...measure(data,start,end),uncertaintyKnown:true,ageKnown:true};
+  }
   let epoch, uncertainty=0, uncertaintyKnown=false, ageKnown=false, sampleAgeMs=0, stratum=null, host;
   if(id==='exact'){
     const ref=data?.reference;
