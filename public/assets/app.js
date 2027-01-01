@@ -1,6 +1,7 @@
+import {createWakeController} from './wake.js';
 import {measure,clockNow,choose,timeParts,secondPosition} from './clock.js';
 const $=id=>document.getElementById(id);
-const defaults={server:'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false};
+const defaults={server:'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false,wakeFullscreen:true};
 const preview=!!document.querySelector('meta[name=static-preview]');
 let prefs={...defaults};
 try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum-v2')||'{}')};}catch{}
@@ -13,11 +14,40 @@ if(typeof Intl.supportedValuesOf==='function'){
 for(const key of Object.keys(defaults).filter(k=>$(k).tagName==='SELECT'&&k!=='server')) if(![...$(key).options].some(o=>o.value===prefs[key])) prefs[key]=defaults[key];
 let reference=null, syncing=false, generation=0, lastSync=null, lastFrame=performance.now(), lastWall=Date.now(), parts, partKey='', formatter, dateKey='';
 const canvas=$('dial'), ctx=canvas.getContext('2d');
-let colors={}, timer=null, wakeLock=null, audio=null, lastTick=null;
-async function screenWake(){
-  if(wakeLock){try{await wakeLock.release();}catch{}wakeLock=null;}
-  if(prefs.keepAwake&&!document.hidden&&navigator.wakeLock){try{wakeLock=await navigator.wakeLock.request('screen');}catch{}}
+let colors={}, timer=null, audio=null, lastTick=null, immersive=false;
+const fullscreenActive=()=>Boolean(document.fullscreenElement)||immersive;
+const wake=createWakeController({
+  request:navigator.wakeLock?()=>navigator.wakeLock.request('screen'):null,
+  desired:()=>prefs.keepAwake||(prefs.wakeFullscreen&&fullscreenActive()),
+  visible:()=>document.visibilityState==='visible',
+  onState:state=>{
+    const el=$('wake-status');el.dataset.state=state;
+    el.textContent={off:'',requesting:'Requesting screen wake lock…',active:'Screen stays awake',released:'Screen wake lock released — tap to retry',denied:'Screen wake lock unavailable — tap to retry',unsupported:'Screen wake lock unsupported by this browser'}[state];
+    el.hidden=state==='off';
+    el.disabled=!['released','denied'].includes(state);
+  }
+});
+function screenWake(){return wake.sync();}
+function updateFullscreen(){
+  document.documentElement.dataset.clockMode=fullscreenActive()?'fullscreen':'normal';
+  $('fullscreen').textContent=fullscreenActive()?'Exit full screen':'Full screen';
+  $('fullscreen').setAttribute('aria-pressed',String(fullscreenActive()));
+  void screenWake();
 }
+async function toggleFullscreen(){
+  if(fullscreenActive()){
+    immersive=false;
+    if(document.fullscreenElement){try{await document.exitFullscreen();}catch{}}
+    updateFullscreen();return;
+  }
+  // iPhone browsers may not implement element fullscreen. In that case an
+  // immersive viewport layout works without pretending browser chrome is hidden.
+  if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+    try{await document.documentElement.requestFullscreen();}catch{immersive=true;}
+  }else immersive=true;
+  updateFullscreen();
+}
+
 function enableAudio(){
   if(!prefs.tickSound)return;
   try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}
@@ -132,8 +162,13 @@ $('settings').addEventListener('close',()=>{
   apply();enableAudio();void screenWake();if(before!==prefs.server+'|'+prefs.fallback){reference=null;generation++;void sync();}
 });
 $('sync').onclick=()=>void sync();
-$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('notice').textContent='Full screen is unavailable here. Add Time Stratum to the Home Screen for standalone viewing.';}catch{$('notice').textContent='Full screen is not available in this browser.';}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){void screenWake();void sync();}});
+$('fullscreen').onclick=()=>void toggleFullscreen();
+$('wake-status').onclick=()=>void screenWake();
+document.addEventListener('fullscreenchange',updateFullscreen);
+window.addEventListener('pageshow',()=>void screenWake());
+window.addEventListener('focus',()=>void screenWake());
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&immersive){immersive=false;updateFullscreen();}});
+document.addEventListener('visibilitychange',()=>{void screenWake();if(!document.hidden)void sync();});
 window.addEventListener('online',()=>void sync());
 async function loadSources(){try{
   const r=await fetch('api/sources.php',{cache:'no-store'});if(!r.ok)throw Error();
@@ -143,7 +178,7 @@ async function loadSources(){try{
 }catch{}}
 $('reset').onclick=()=>{for(const [k,v] of Object.entries(defaults)){const el=$(k);if(el.type==='checkbox')el.checked=Boolean(v);else el.value=v;}};
 $('settings-form').addEventListener('submit',e=>{if(e.submitter?.value==='save'&&$('tickSound').checked){try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}}});
-apply();requestAnimationFrame(frame);
-if(preview){$('sync').disabled=true;$('sync').title='NTP requires the PHP backend';$('notice').textContent='Private interface preview · uses your device clock, not an NTP source. The PHP backend will be deployed separately.';}
+apply();updateFullscreen();requestAnimationFrame(frame);
+if(preview){$('sync').disabled=true;$('sync').title='NTP requires the PHP backend';$('notice').textContent='Static interface preview · uses your device clock, not NTP. The PHP backend must run on a PHP-enabled host.';}
 else loadSources().finally(()=>void sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

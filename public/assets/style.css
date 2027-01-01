@@ -8,3 +8,12 @@
 :root[data-theme=forest]{--bg:#0b1a16;--panel:#102a23;--line:#31574a;--text:#e5f5e9;--muted:#a4c6b5;--accent:#b8e08d;--dial:#d0dfd2;--hand:#f1e6b6;--warning:#f7c27c}
 #dial[data-size=small]{width:min(100%,280px)}#dial[data-size=large]{width:min(100%,520px)}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 18px;min-width:0}legend{color:var(--text);font-size:14px;padding:0 6px}fieldset label:last-child{margin-bottom:0}.settings-help{color:var(--muted);font-size:13px;line-height:1.5}#reset{margin-bottom:16px;font-size:14px}input[type=range]{accent-color:var(--accent);width:100%}dialog label{font-size:14px}
+
+.wake-status{font-size:12px;margin-top:10px;padding:6px 10px;border:none;color:var(--muted);background:transparent}.wake-status:disabled{opacity:1;cursor:default}.wake-status[data-state=active]{color:var(--accent)}.wake-status[data-state=denied],.wake-status[data-state=released],.wake-status[data-state=unsupported]{color:var(--warning)}
+:root[data-clock-mode=fullscreen] .instrument{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:100%;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+:root[data-clock-mode=fullscreen] header{max-width:780px;width:100%;margin:0 auto 8px}
+:root[data-clock-mode=fullscreen] .clock-panel{border:0;background:transparent;width:100%;max-width:800px;margin:auto;padding:5px}
+:root[data-clock-mode=fullscreen] .telemetry,:root[data-clock-mode=fullscreen] footer,:root[data-clock-mode=fullscreen] #notice{display:none}
+:root[data-clock-mode=fullscreen] #dial{width:min(86vw,48dvh,520px);margin:8px auto}
+:root[data-clock-mode=fullscreen] .date{margin:8px 0 12px}
+@media(orientation:landscape) and (max-height:550px){:root[data-clock-mode=fullscreen] .clock-panel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:18px}:root[data-clock-mode=fullscreen] .clock-top{grid-column:1/-1}:root[data-clock-mode=fullscreen] #dial{grid-column:1;grid-row:2/6;width:min(38vw,65dvh)}:root[data-clock-mode=fullscreen] .digital,:root[data-clock-mode=fullscreen] .date,:root[data-clock-mode=fullscreen] .actions,:root[data-clock-mode=fullscreen] .wake-status{grid-column:2}:root[data-clock-mode=fullscreen] .digital{font-size:clamp(28px,6vw,64px)}:root[data-clock-mode=fullscreen] .clock-panel:has(#dial[hidden]){display:block}}

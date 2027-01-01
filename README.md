@@ -2,7 +2,7 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.2.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.3.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
@@ -15,7 +15,7 @@ Time Stratum is a self-hosted, dependency-free clock for comparing a device or m
 - Monotonic anchors in PHP and JavaScript; HTTP processing/latency correction, lowest-uncertainty selection and estimated jitter.
 - Shared upstream cache and per-source locking; requests limited to once per 256 seconds or longer.
 - Explicit synchronized, holdover and local states; estimated uncertainty, reference age, stratum, NTP/HTTP delay, device offset and last successful browser sync.
-- Time zones including UTC and Santiago; 12/24-hour formats, six themes, quartz (default), smooth or 8-step mechanical seconds, dial/hand customization, audible tick-tock (opt-in), optional wake lock, analog/digital/both, local preferences.
+- Time zones including UTC and Santiago; 12/24-hour formats, six themes, quartz (default), smooth or 8-step mechanical seconds, dial/hand customization, audible tick-tock (opt-in), automatic fullscreen wake lock, optional normal-view wake lock, analog/digital/both, local preferences.
 - Installable PWA on compatible browsers; offline shell with an explicitly unsynchronized device clock when no valid reference is retained.
 
 ## Quick start (Arch Linux)
@@ -29,6 +29,14 @@ From the extracted project root:
     php -S 127.0.0.1:8080 -t public
 
 Open http://127.0.0.1:8080. Node.js is only needed to run the JS unit tests; it is not needed in production. PHP needs outbound UDP port 123 and a writable cache directory. No Composer or npm dependencies are required.
+
+## GitHub Pages preview
+
+The GitHub Pages workflow builds a static preview from an allowlist of public frontend files, never PHP, configuration, tests or ZIP archives. It explicitly displays the browser device clock and does not pretend to synchronize to NIST. Enable Settings → Pages → GitHub Actions, then run the Pages preview workflow. Subsequent pushes to main redeploy it. For a GitHub Free personal account the repository must be public.
+
+Expected project URL: https://felipealfonsog.github.io/time-stratum/
+
+Fullscreen requests a screen wake lock by default. When a browser does not support native fullscreen, a distraction-free viewport layout is used. On iPhone, add to Home Screen for a standalone PWA without ordinary Safari browser chrome. The wake lock status reports whether the browser granted the request; the OS may revoke it under low power, backgrounding or explicit device lock. It is released when fullscreen ends unless normal-view wake lock is selected, and re-requested on returning to the active page.
 
 ## Production deployment
 

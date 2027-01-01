@@ -15,7 +15,8 @@
 <canvas id="dial" width="440" height="440" aria-label="Analog clock"></canvas>
 <div id="digital" class="digital" aria-label="Digital clock"><span id="hms">--:--:--</span><span id="fraction">.---</span><small id="period"></small></div>
 <div id="date" class="date">—</div>
-<div class="actions"><button id="sync">Synchronize</button><button id="fullscreen">Full screen</button></div>
+<div class="actions"><button id="sync">Synchronize</button><button id="fullscreen" aria-pressed="false">Full screen</button></div>
+<button id="wake-status" class="wake-status" type="button" hidden aria-live="polite"></button>
 </section>
 <section class="telemetry" aria-label="Time reference diagnostics">
 <div><span>Time source</span><strong id="source">Device clock</strong></div>
@@ -28,7 +29,7 @@
 <div><span>Last successful sync</span><strong id="last-sync">—</strong></div>
 </section>
 <p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
-<footer>Time Stratum <span>v0.2.0</span></footer>
+<footer>Time Stratum <span>v0.3.0</span></footer>
 </main>
 <dialog id="settings">
 <form method="dialog" id="settings-form">
@@ -47,7 +48,7 @@
 <label>Clock size <select id="clockSize"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
 <label class="check"><input type="checkbox" id="showSeconds" checked> Show second hand</label>
 <label class="check"><input type="checkbox" id="showDiagnostics" checked> Show synchronization diagnostics</label></fieldset>
-<fieldset><legend>Sound and screen</legend><label class="check"><input type="checkbox" id="tickSound"> Audible tick-tock (optional)</label><label>Tick volume <input type="range" id="volume" min="0" max="100" value="25"></label><label class="check"><input type="checkbox" id="keepAwake"> Keep screen awake when supported</label></fieldset>
+<fieldset><legend>Sound and screen</legend><label class="check"><input type="checkbox" id="tickSound"> Audible tick-tock (optional)</label><label>Tick volume <input type="range" id="volume" min="0" max="100" value="25"></label><label class="check"><input type="checkbox" id="wakeFullscreen" checked> Keep screen awake automatically in full screen</label><label class="check"><input type="checkbox" id="keepAwake"> Keep screen awake in normal view too</label></fieldset>
 <button type="button" id="reset">Restore defaults</button>
 <div class="actions"><button value="cancel">Cancel</button><button value="save" class="primary">Apply</button></div>
 </form>
