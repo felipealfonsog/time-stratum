@@ -1,6 +1,6 @@
-const CACHE='time-stratum-v0.4.1';
-const RELEASE='assets/v0.4.1/';
-const SHELL=['./','index.html',...['style.css','app.js','clock.js','wake.js','web-time.js'].map(x=>RELEASE+x),'assets/icon.svg','assets/icon-192.png','assets/icon-512.png','manifest.webmanifest'];
+const CACHE='time-stratum-v0.4.2';
+const RELEASE='assets/v0.4.2/';
+const SHELL=['./','index.html',...['style.css','app.js','clock.js','wake.js','web-time.js','nist-diagnostic.js'].map(x=>RELEASE+x),'assets/icon.svg','assets/icon-192.png','assets/icon-512.png','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll(SHELL.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
@@ -12,7 +12,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
-  if(e.request.method!=='GET'||u.origin!==self.location.origin||u.pathname.includes('/api/'))return;
+  if(e.request.method!=='GET'||u.origin!==self.location.origin||(u.pathname.includes('/api/')||u.pathname.endsWith('/nist-diagnostic.json')))return;
   const scope=new URL(self.registration.scope);
   if(!u.pathname.startsWith(scope.pathname))return;
   const key=u.pathname.slice(scope.pathname.length);

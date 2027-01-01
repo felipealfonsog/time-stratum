@@ -1,22 +1,20 @@
+import {validateNistDiagnostic} from './nist-diagnostic.js';
 import {webSources,webMeasure} from './web-time.js';
 import {createWakeController} from './wake.js';
 import {measure,clockNow,choose,timeParts,secondPosition} from './clock.js';
 const $=id=>document.getElementById(id);
 const defaults={server:document.querySelector('meta[name=static-preview]')?'exact':'nist',fallback:true,interval:'60',zone:'local',format:'24',digits:'3',showDate:true,dateFormat:'long',display:'both',theme:'dark',movement:'tick',numerals:'quarters',markers:'lines',hands:'classic',clockSize:'normal',showSeconds:true,showDiagnostics:true,tickSound:false,volume:'25',keepAwake:false,wakeFullscreen:true};
 const preview=!!document.querySelector('meta[name=static-preview]');
-const webRelay=document.querySelector('meta[name=nist-relay]')?.content||'';
-if(webRelay)webSources['nist-daytime']={label:'NIST · time.nist.gov (DAYTIME/TCP)',url:webRelay};
-if(preview&&webRelay)defaults.server='nist-daytime';
-function localStorageSafe(key){try{return localStorage.getItem(key)}catch{return null}}
 let prefs={...defaults};
 try {prefs={...defaults,...JSON.parse(localStorage.getItem('time-stratum-v2')||'{}')};}catch{}
 if(preview){
   $('server').replaceChildren(...Object.entries(webSources).map(([id,s])=>new Option(s.label,id)));
-  if(!Object.hasOwn(webSources,prefs.server)||webRelay&&!localStorageSafe('time-stratum-source-v041'))prefs.server=defaults.server;
+  if(!Object.hasOwn(webSources,prefs.server))prefs.server=defaults.server;
   $('source-help').hidden=false;
-  $('source-help').textContent='Web edition: NIST DAYTIME uses a dedicated HTTPS relay when configured; true NTP (UDP) requires the PHP edition.';
+  $('source-help').textContent='Web edition: live HTTPS reference; independent NIST NTP diagnostic from GitHub Actions is shown separately. Direct live NTP requires PHP.';
   $('fallback-label').textContent='Allow alternate HTTPS provider';
   $('provider-credit').hidden=false;
+  $('nist-diagnostic').hidden=false;
   $('stratum').previousElementSibling.textContent='Reported upstream stratum';
   $('age').previousElementSibling.textContent='Reported reference age';
   $('interval').querySelector('option[value="30"]').disabled=true;
@@ -137,12 +135,11 @@ function diagnostics(mono){
   const valid=r&&elapsed>=0&&r.sampleAgeMs+elapsed<=3600000;
   if(r&&!valid){reference=null;return diagnostics(mono);}
   const state=r?(r.state==='holdover'||elapsed>Math.max(90000,Number(prefs.interval)*1500)?'holdover':'synchronized'):'local';
-  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?(preview?(r.source==='nist-daytime'?'NIST · DAYTIME':r.uncertaintyKnown===false?'HTTPS TIME':'HTTPS REFERENCE'):'NTP SYNCHRONIZED'):state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
+  $('status').dataset.state=state;$('status').textContent=state==='synchronized'?(preview?(r.uncertaintyKnown===false?'HTTPS TIME':'HTTPS REFERENCE'):'NTP SYNCHRONIZED'):state==='holdover'?'HOLDOVER':'LOCAL CLOCK';
   $('source').textContent=r?r.host+' · '+r.timescale:'Device clock';
   $('uncertainty').textContent=r&&r.uncertaintyKnown!==false?'± '+msText(r.uncertainty+elapsed*.0001):'—';
   $('stratum').textContent=r&&Number.isInteger(r.stratum)?String(r.stratum):'—';
-  $('ntp-rtt').previousElementSibling.textContent=r?.source==='nist-daytime'?'NIST TCP query (not NTP)':'NTP delay';
-  $('ntp-rtt').textContent=r?msText(r.source==='nist-daytime'?r.tcpQueryMs:r.ntpRttMs):'—';
+  $('ntp-rtt').textContent=r?msText(r.ntpRttMs):'—';
   $('http-rtt').textContent=r?msText(r.httpDelay)+' / '+msText(r.jitter):'—';
   $('offset').textContent=r?msText(clockNow(r,mono)-Date.now()):'—';
   $('age').textContent=r&&r.ageKnown!==false?Math.floor((r.sampleAgeMs+elapsed)/1000)+' s':'—';
@@ -194,7 +191,7 @@ async function sync(){
     }
     if(run!==generation)return;
     const next=choose(samples);reference=next;lastSync=clockNow(next);
-    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+(preview?(next.source==='nist-daytime'?'NIST DAYTIME/TCP, not NTP; stratum unavailable. ':'HTTPS, not direct NTP. ')+(next.uncertaintyKnown===false?'Provider uncertainty unknown.':'Uncertainty is estimated.'):'Uncertainty is an estimate, not a precision guarantee.');
+    $('notice').textContent=(next.state==='holdover'?'Using the last valid upstream sample. ':'Reference acquired. ')+(next.source!==selection?'Fallback source active. ':'')+(preview?'HTTPS, not direct NTP. '+(next.uncertaintyKnown===false?'Provider uncertainty unknown.':'Uncertainty is estimated.'):'Uncertainty is an estimate, not a precision guarantee.');
   }catch{
     if(run===generation){
       if(reference)reference={...reference,state:'holdover'};
@@ -208,7 +205,7 @@ $('settings').addEventListener('close',()=>{
   if($('settings').returnValue!=='save')return;
   const before=prefs.server+'|'+prefs.fallback;
   for(const k of Object.keys(defaults)){const el=$(k);prefs[k]=el.type==='checkbox'?el.checked:el.value;}
-  try{localStorage.setItem('time-stratum-v2',JSON.stringify(prefs));if(webRelay)localStorage.setItem('time-stratum-source-v041','1');}catch{}
+  try{localStorage.setItem('time-stratum-v2',JSON.stringify(prefs));}catch{}
   apply();enableAudio();void screenWake();if(before!==prefs.server+'|'+prefs.fallback){reference=null;generation++;void sync();}
 });
 $('sync').onclick=()=>void sync();
@@ -229,6 +226,25 @@ async function loadSources(){try{
 $('reset').onclick=()=>{for(const [k,v] of Object.entries(defaults)){const el=$(k);if(el.type==='checkbox')el.checked=Boolean(v);else el.value=v;}};
 $('settings-form').addEventListener('submit',e=>{if(e.submitter?.value==='save'&&$('tickSound').checked){try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{});}catch{}}});
 apply();if(standalone())immersive=true;updateFullscreen();requestAnimationFrame(frame);
-if(preview)void sync();
+async function loadNistDiagnostic(){
+  const status=$('nist-diagnostic-status');
+  try{
+    const response=await timedFetch('nist-diagnostic.json',{cache:'no-store'},8000);
+    if(!response.ok)throw Error('Unavailable');
+    const sample=validateNistDiagnostic(await response.json());
+    $('nist-stratum').textContent=String(sample.stratum);
+    $('nist-rtt').textContent=msText(sample.rttMs);
+    $('nist-uncertainty').textContent='± '+msText(sample.uncertaintyMs);
+    $('nist-offset').textContent=msText(sample.offsetMs);
+    $('nist-queried').textContent=new Date(sample.sampleUtcMs).toISOString().replace('T',' ').replace('Z',' UTC');
+    const now=reference?clockNow(reference):Date.now();
+    const age=now-sample.sampleUtcMs;
+    status.textContent=(age>8*3600000?'Stale snapshot · ':'')+'NIST responded to GitHub Actions'+(age>=0?' · about '+Math.floor(age/60000)+' min ago':' · timestamp is ahead of this clock')+'. Not a live NIST clock.';
+  }catch{
+    for(const id of ['nist-stratum','nist-rtt','nist-uncertainty','nist-offset','nist-queried'])$(id).textContent='—';
+    status.textContent='No published NIST measurement available. The clock above uses its own source.';
+  }
+}
+if(preview){void sync();void loadNistDiagnostic();setInterval(()=>void loadNistDiagnostic(),300000);$('sync').addEventListener('click',()=>void loadNistDiagnostic());}
 else loadSources().finally(()=>void sync());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

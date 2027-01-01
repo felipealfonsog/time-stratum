@@ -2,7 +2,7 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.4.1 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.4.2 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
@@ -40,8 +40,8 @@ Expected project URL: https://felipealfonsog.github.io/time-stratum/
 
 Fullscreen requests a screen wake lock by default. When a browser does not support native fullscreen, a distraction-free viewport layout is used. On iPhone, open the URL in Safari, use Share → Add to Home Screen, enable Open as Web App and launch the icon. The standalone PWA starts in immersive clock view, without ordinary Safari browser chrome. The iOS status and home indicators remain under system control. The same fullscreen button uses native fullscreen where supported, otherwise a fixed, safe-area-aware viewport layout; exiting restores the prior scroll position. The wake lock status reports whether the browser granted the request; the OS may revoke it under low power, backgrounding or explicit device lock. It is released when fullscreen ends unless normal-view wake lock is selected, and re-requested on returning to the active page.
 
-### Optional NIST DAYTIME bridge (Cloudflare Workers)
-The source in `cloudflare/` provides a dedicated HTTPS gateway to `time.nist.gov:13`, using NIST's official DAYTIME protocol and a globally rate-limited Durable Object (one upstream query every 256 seconds, with bounded holdover). It does not expose a general TCP proxy. DAYTIME returns UTC(NIST), server health and a time-advance correction; it does not return NTP stratum or NTP RTT. An estimated uncertainty includes the observed TCP query duration; it is not a certified bound. Configure the bridge HTTPS URL in the `nist-relay` meta element only after deploying and verifying the actual response. The worker is not required for the existing public HTTPS sources. It has not yet been deployed; Cloudflare permissions must be granted. No custom domain/DNS change is needed.
+### NIST diagnostic on GitHub Pages
+No Cloudflare account or proxy is required. The Pages build makes one actual NTP query to `time.nist.gov` from the GitHub runner and publishes the validated measurements as a separate JSON file. It runs on release and manually, and once every six hours at minute 17 for low-volume diagnostics. The timestamp, NTP stratum, RTT, uncertainty and runner offset are explicitly independent of the live clock. A failed query is reported; stale samples are identified. The browser does not extrapolate this snapshot into an allegedly NIST-synchronized clock. The live HTTPS reference remains separate; direct live NTP and phone-clock offset relative to NIST require the PHP edition. An official NIST clock link is provided.
 
 ## Production deployment
 

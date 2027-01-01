@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="nist-relay" content=""><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#10171c"><meta name="description" content="A precision NTP reference clock.">
 <title>Time Stratum — NTP Reference Clock</title>
 <link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="assets/v0.4.1/style.css">
+<link rel="stylesheet" href="assets/v0.4.2/style.css">
 </head>
 <body>
 <main class="instrument">
@@ -29,9 +29,22 @@
 <div><span>Reference age</span><strong id="age">—</strong></div>
 <div><span>Last successful sync</span><strong id="last-sync">—</strong></div>
 </section>
+<section class="nist-diagnostic" id="nist-diagnostic" hidden aria-label="Independent NIST measurement">
+<h2>NIST · independent NTP measurement</h2>
+<p id="nist-diagnostic-status" role="status">Loading the latest GitHub Actions measurement…</p>
+<div class="telemetry">
+<div><span>Server queried</span><strong id="nist-host">time.nist.gov</strong></div>
+<div><span>NTP stratum</span><strong id="nist-stratum">—</strong></div>
+<div><span>NTP round-trip (GitHub runner)</span><strong id="nist-rtt">—</strong></div>
+<div><span>Estimated uncertainty (runner)</span><strong id="nist-uncertainty">—</strong></div>
+<div><span>Runner clock offset (not phone)</span><strong id="nist-offset">—</strong></div>
+<div><span>Sample time (UTC)</span><strong id="nist-queried">—</strong></div>
+</div>
+<p class="settings-help">GitHub Actions queries NIST independently. These measurements do not synchronize your phone; the live clock above uses the displayed HTTPS reference. <a href="https://time.gov/" rel="noopener noreferrer">Official NIST clock</a>.</p>
+</section>
 <p id="provider-credit" hidden>Web time provider: <a href="https://exact-time.eu/time-api" rel="noopener noreferrer">Exact Time EU</a> · Alternative: <a href="https://timeapi.io/" rel="noopener noreferrer">TimeAPI.io</a>.</p>
 <p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
-<footer>Time Stratum <span>v0.4.1</span></footer>
+<footer>Time Stratum <span>v0.4.2</span></footer>
 </main>
 <dialog id="settings">
 <form method="dialog" id="settings-form">
@@ -55,5 +68,5 @@
 <div class="actions"><button value="cancel">Cancel</button><button value="save" class="primary">Apply</button></div>
 </form>
 </dialog>
-<script type="module" src="assets/v0.4.1/app.js"></script>
+<script type="module" src="assets/v0.4.2/app.js"></script>
 </body></html>

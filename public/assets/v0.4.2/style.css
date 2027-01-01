@@ -36,3 +36,5 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0
 }
 
 @media(display-mode:standalone){:root:not([data-clock-mode=fullscreen]) .instrument{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+.nist-diagnostic{margin-top:24px}.nist-diagnostic h2{font-size:14px;font-weight:600;margin:0 0 8px}.nist-diagnostic>p{font-size:12px;color:var(--muted);line-height:1.5}.nist-diagnostic .telemetry{margin-top:8px}.nist-diagnostic a{color:var(--accent)}:root[data-clock-mode=fullscreen] .nist-diagnostic{display:none}

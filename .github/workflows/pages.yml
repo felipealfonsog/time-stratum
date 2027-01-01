@@ -1,6 +1,8 @@
 name: GitHub Pages preview
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
   push:
     branches: [main]
     paths:
@@ -15,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -23,6 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
       - name: Prepare static frontend only
         run: |
           mkdir -p dist
@@ -30,6 +36,8 @@ jobs:
           cp public/index.html public/manifest.webmanifest public/sw.js dist/
           sed -i 's/<meta charset="utf-8">/<meta charset="utf-8"><meta name="static-preview" content="true">/' dist/index.html
           cp dist/index.html "dist/release-$(node -p 'require("./package.json").version').html"
+          php tests/publish-nist.php > dist/nist-diagnostic.json
+          cat dist/nist-diagnostic.json
           touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
