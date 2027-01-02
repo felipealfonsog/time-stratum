@@ -1,5 +1,5 @@
-const CACHE='time-stratum-v0.5.3';
-const RELEASE='assets/v0.5.3/';
+const CACHE='time-stratum-v0.5.4';
+const RELEASE='assets/v0.5.4/';
 const SHELL=['./','index.html',...['style.css','app.js','clock.js','wake.js','web-time.js','nist-diagnostic.js'].map(x=>RELEASE+x),'assets/icon.svg','assets/icon-192.png','assets/icon-512.png','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
