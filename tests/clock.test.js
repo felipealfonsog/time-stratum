@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/v0.5.1/clock.js';
+import {measure,clockNow,choose,timeParts,secondPosition,copyrightYear} from '../public/assets/v0.5.2/clock.js';
 const response={state:'synchronized',source:'nist',sendMs:100010,receiveMs:100000,uncertaintyMs:4,sampleAgeMs:0};
 test('compensates HTTP delay minus backend processing',()=>{
  const r=measure(response,10,50);
@@ -35,4 +35,10 @@ test('New Zealand and Chatham use their actual zone offsets',()=>{
   const epoch=Date.UTC(2027,0,1);
   assert.equal(timeParts(epoch,'Pacific/Auckland','24').hms,'13:00:00');
   assert.equal(timeParts(epoch,'Pacific/Chatham','24').hms,'13:45:00');
+});
+
+test('copyright year changes automatically at Santiago New Year',()=>{
+  assert.equal(copyrightYear(Date.UTC(2027,0,1,2,59,59,999)),'2026');
+  assert.equal(copyrightYear(Date.UTC(2027,0,1,3,0,0)),'2027');
+  assert.equal(copyrightYear(Date.UTC(2028,0,1,3,0,0)),'2028');
 });

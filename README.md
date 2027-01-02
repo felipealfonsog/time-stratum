@@ -2,7 +2,7 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.5.1 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.5.2 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
@@ -130,7 +130,7 @@ The ZIP excludes backups/ to avoid recursively embedding itself, repository meta
 Copyright © 2027 Felipe Alfonso González López. Licensed under BSD-3-Clause.
 
 
-### Time sources in v0.5.1
+### Time sources in v0.5.2
 The Pages edition includes four live HTTPS providers: Exact Time EU (reports PTB upstream), TimeAPI.io, AnalogueClock and UTC Time (last three: upstream unverified). Availability and accuracy are not guaranteed. The public provider APIs document browser access; see [Exact Time EU](https://exact-time.eu/time-api), [TimeAPI.io](https://timeapi.io/), [AnalogueClock](https://analogueclock.com/developers) and [UTC Time](https://utctime.app/api). Custom HTTPS JSON references use a user-supplied URL and a dot-separated timestamp field with Unix milliseconds, Unix seconds or an ISO 8601 offset. The Time Stratum API format is also supported; a cross-origin server must explicitly allow the Pages origin via CORS. No credentials, referrer or user-specified server-side requests are used. Never include secrets in custom URLs. Source-reported upstream metadata is not independently authenticated.
 
 The full PHP service exposes direct NTP sources: [NIST](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/internet-time-service-its), [NRC Canada](https://nrc.canada.ca/en/node/1319), PTB Germany, NPL UK, METAS Switzerland, NICT Japan, [NTP.br](https://www.ntp.br/), regional [NTP Pool](https://www.ntppool.org/en/) sources, MSL New Zealand (restricted to NZ networks), Google (leap smear), and optional Cloudflare public NTP (no Cloudflare service deployment). National Australian NMI NTP requires registration and static IP, so the Australian public pool is offered instead. NTP source availability depends on UDP/123 and provider policies. GitHub Pages lists direct NTP sources as unavailable in static mode and links to the official NIST clock. No invented NIST live synchronization is displayed.
