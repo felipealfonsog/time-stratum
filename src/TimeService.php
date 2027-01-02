@@ -47,8 +47,10 @@ final class TimeService {
         $first = $this->sample($id);
         if ($first && $first['state']==='synchronized') return $first;
         if ($fallback) {
+             $attempts = 0;
             foreach ($this->sources as $other=>$source) {
-                if ($other===$id || $source['timescale']!==$this->sources[$id]['timescale']) continue;
+                if ($other===$id || ($source['fallback']??true)===false || $source['timescale']!==$this->sources[$id]['timescale']) continue;
+                if ($attempts++ >= 2) break;
                 $candidate = $this->sample($other);
                 if ($candidate && $candidate['state']==='synchronized') return $candidate;
             }

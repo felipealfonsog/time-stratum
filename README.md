@@ -2,7 +2,7 @@
 
 **A precision web time reference — from NTP to the browser.**
 
-Version 0.4.2 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
+Version 0.5.0 · PHP 8.1+ (64-bit) · HTML5 · CSS · Vanilla JavaScript · BSD-3-Clause
 
 Time Stratum is a self-hosted, dependency-free clock for comparing a device or mechanical watch against Internet time references. It is not affiliated with NIST or any time provider. The application renders milliseconds, but does not promise millisecond accuracy.
 
@@ -10,12 +10,12 @@ Time Stratum is a self-hosted, dependency-free clock for comparing a device or m
 
 - Analog Canvas dial and digital time with 0, 1, 2 or 3 fractional digits.
 - NTPv4/SNTP client with four-timestamp offset and RTT estimation; 2036 era unfolding, packet/origin/mode/stratum/leap checks.
-- Default NIST source, plus Cloudflare, NTP Pool, Google and administrator-configured sources.
+- Default NIST source on PHP, with 19 allowlisted NTP sources in North America, Europe, Asia, Oceania and South America; regional pools and administrator-configured servers.
 - Optional fallback to a source with matching configured time-scale policy; no combining of independent upstream timestamps.
 - Monotonic anchors in PHP and JavaScript; HTTP processing/latency correction, lowest-uncertainty selection and estimated jitter.
 - Shared upstream cache and per-source locking; requests limited to once per 256 seconds or longer.
 - Explicit synchronized, holdover and local states; estimated uncertainty, reference age, stratum, NTP/HTTP delay, device offset and last successful browser sync.
-- Time zones including UTC and Santiago; 12/24-hour formats, six themes, quartz (default), smooth or 8-step mechanical seconds, dial/hand customization, audible tick-tock (opt-in), automatic fullscreen wake lock, optional normal-view wake lock, analog/digital/both, local preferences.
+- Time zones including UTC and Santiago; 12/24-hour formats, six themes, quartz (default), smooth or 8-step mechanical seconds, dial/hand customization, audible tick-tock (opt-in), default wake lock in both normal and fullscreen views, analog/digital/both, local preferences.
 - Installable PWA on compatible browsers; offline shell with an explicitly unsynchronized device clock when no valid reference is retained.
 
 ## Quick start (Arch Linux)
@@ -38,7 +38,7 @@ Each release uses a unique assets directory and an optional release-specific HTM
 
 Expected project URL: https://felipealfonsog.github.io/time-stratum/
 
-Fullscreen requests a screen wake lock by default. When a browser does not support native fullscreen, a distraction-free viewport layout is used. On iPhone, open the URL in Safari, use Share → Add to Home Screen, enable Open as Web App and launch the icon. The standalone PWA starts in immersive clock view, without ordinary Safari browser chrome. The iOS status and home indicators remain under system control. The same fullscreen button uses native fullscreen where supported, otherwise a fixed, safe-area-aware viewport layout; exiting restores the prior scroll position. The wake lock status reports whether the browser granted the request; the OS may revoke it under low power, backgrounding or explicit device lock. It is released when fullscreen ends unless normal-view wake lock is selected, and re-requested on returning to the active page.
+The installed PWA always opens in standard view with diagnostics; fullscreen is opt-in. On iOS/iPadOS use Safari → Share → Add to Home Screen → Open as Web App if offered. On Android use Chrome → menu → Install app / Add to Home screen, or the in-app Install button when available. Wake lock is requested in normal and fullscreen views by default, retried automatically with bounded backoff, and retried on interaction, focus and visibility changes. The OS may still refuse or revoke it (including power-saving mode or explicit lock); it cannot be forced by any PWA. A fixed-aspect-ratio canvas and gesture controls prevent ordinary clock stretching or accidental zoom; platform accessibility zoom may override web settings. Standard view scrolls vertically to show diagnostics. Six analog faces and three digital styles are available, with both clocks shown by default. Explicit New Zealand zones include Auckland, Wellington, Christchurch and the Chatham Islands.
 
 ### NIST diagnostic on GitHub Pages
 No Cloudflare account or proxy is required. The Pages build makes one actual NTP query to `time.nist.gov` from the GitHub runner and publishes the validated measurements as a separate JSON file. It runs on release and manually, and once every six hours at minute 17 for low-volume diagnostics. The timestamp, NTP stratum, RTT, uncertainty and runner offset are explicitly independent of the live clock. A failed query is reported; stale samples are identified. The browser does not extrapolate this snapshot into an allegedly NIST-synchronized clock. The live HTTPS reference remains separate; direct live NTP and phone-clock offset relative to NIST require the PHP edition. An official NIST clock link is provided.
@@ -128,3 +128,9 @@ The ZIP excludes backups/ to avoid recursively embedding itself, repository meta
 - Browser monotonic clock: https://developer.mozilla.org/en-US/docs/Web/API/Performance/now
 
 Copyright © 2027 Felipe Alfonso González López. Licensed under BSD-3-Clause.
+
+
+### Time sources in v0.5.0
+The Pages edition includes four live HTTPS providers: Exact Time EU (reports PTB upstream), TimeAPI.io, AnalogueClock and UTC Time (last three: upstream unverified). Availability and accuracy are not guaranteed. The public provider APIs document browser access; see [Exact Time EU](https://exact-time.eu/time-api), [TimeAPI.io](https://timeapi.io/), [AnalogueClock](https://analogueclock.com/developers) and [UTC Time](https://utctime.app/api). Custom HTTPS JSON references use a user-supplied URL and a dot-separated timestamp field with Unix milliseconds, Unix seconds or an ISO 8601 offset. The Time Stratum API format is also supported; a cross-origin server must explicitly allow the Pages origin via CORS. No credentials, referrer or user-specified server-side requests are used. Never include secrets in custom URLs. Source-reported upstream metadata is not independently authenticated.
+
+The full PHP service exposes direct NTP sources: [NIST](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/internet-time-service-its), [NRC Canada](https://nrc.canada.ca/en/node/1319), PTB Germany, NPL UK, METAS Switzerland, NICT Japan, [NTP.br](https://www.ntp.br/), regional [NTP Pool](https://www.ntppool.org/en/) sources, MSL New Zealand (restricted to NZ networks), Google (leap smear), and optional Cloudflare public NTP (no Cloudflare service deployment). National Australian NMI NTP requires registration and static IP, so the Australian public pool is offered instead. NTP source availability depends on UDP/123 and provider policies. GitHub Pages lists direct NTP sources as unavailable in static mode and links to the official NIST clock. No invented NIST live synchronization is displayed.

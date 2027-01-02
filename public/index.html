@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#10171c"><meta name="description" content="A precision NTP reference clock.">
 <title>Time Stratum — NTP Reference Clock</title>
 <link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="assets/v0.4.2/style.css">
+<link rel="stylesheet" href="assets/v0.5.0/style.css">
 </head>
 <body>
 <main class="instrument">
 <header><a class="brand" href="./"><span class="brand-icon">◉</span> TIME <b>STRATUM</b></a><button id="settings-open" aria-label="Settings" title="Settings">Settings</button></header>
 <section class="clock-panel">
 <div class="clock-top"><span id="status" class="status" role="status">LOCAL CLOCK</span><span id="zone-label">LOCAL</span></div>
-<canvas id="dial" width="440" height="440" aria-label="Analog clock"></canvas>
+<div class="dial-frame" id="dial-frame"><canvas id="dial" width="440" height="440" aria-label="Analog clock"></canvas></div>
 <div id="digital" class="digital" aria-label="Digital clock"><span id="hms">--:--:--</span><span id="fraction">.---</span><small id="period"></small></div>
 <div id="date" class="date">—</div>
 <div class="actions"><button id="sync">Synchronize</button><button id="fullscreen" aria-pressed="false">Full screen</button></div>
@@ -42,20 +42,20 @@
 </div>
 <p class="settings-help">GitHub Actions queries NIST independently. These measurements do not synchronize your phone; the live clock above uses the displayed HTTPS reference. <a href="https://time.gov/" rel="noopener noreferrer">Official NIST clock</a>.</p>
 </section>
-<p id="provider-credit" hidden>Web time provider: <a href="https://exact-time.eu/time-api" rel="noopener noreferrer">Exact Time EU</a> · Alternative: <a href="https://timeapi.io/" rel="noopener noreferrer">TimeAPI.io</a>.</p>
+<details id="install-guide" class="install-guide"><summary>Install Time Stratum on your device</summary><p><b>iPhone / iPad:</b> Open in Safari → Share → Add to Home Screen → Open as Web App (if shown).</p><p><b>Android:</b> Open in Chrome → menu ⋮ → Install app or Add to Home screen. Samsung Internet also supports installation.</p><button id="install-app" type="button" hidden>Install app</button><p id="installed-status" hidden>Time Stratum is running as an installed web app.</p></details><p id="provider-credit" hidden>Web time provider: <a href="https://exact-time.eu/time-api" rel="noopener noreferrer">Exact Time EU</a> · <a href="https://timeapi.io/" rel="noopener noreferrer">TimeAPI.io</a> · <a href="https://analogueclock.com/developers" rel="noopener noreferrer">AnalogueClock</a> · <a href="https://utctime.app/api" rel="noopener noreferrer">UTC Time</a>.</p>
 <p id="notice" role="status">Connecting to the configured time source. Until synchronization succeeds, the device clock is shown.</p>
-<footer>Time Stratum <span>v0.4.2</span></footer>
+<footer>Time Stratum <span>v0.5.0</span></footer>
 </main>
 <dialog id="settings">
 <form method="dialog" id="settings-form">
 <h2>Settings</h2><p class="settings-help">Customize your clock. Changes are saved on this device.</p><fieldset><legend>Time reference</legend><p id="source-help" class="settings-help" hidden></p>
 <label>Time source <select id="server"><option value="nist">NIST · time.nist.gov</option><option value="cloudflare">Cloudflare · time.cloudflare.com</option><option value="pool">NTP Pool · pool.ntp.org</option><option value="google">Google · time.google.com</option></select></label>
-<label class="check"><input type="checkbox" id="fallback" checked> <span id="fallback-label">Automatic same-timescale fallback</span></label>
-<label>Sync interval <select id="interval"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="0">Manual only</option></select></label></fieldset><fieldset><legend>Time and date</legend><label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Tokyo</option></select></label>
+<div id="custom-fields" hidden><label>Custom HTTPS JSON endpoint <input id="customUrl" type="url" placeholder="https://example.org/time" autocomplete="off" spellcheck="false"></label><label>Timestamp field (dot-separated path) <input id="customField" value="unixtime_ms" placeholder="data.timestamp" autocomplete="off" spellcheck="false"></label><label>Timestamp format <select id="customFormat"><option value="ms">Unix milliseconds</option><option value="seconds">Unix seconds</option><option value="iso">ISO 8601 with timezone</option><option value="stratum">Time Stratum PHP API</option></select></label><p class="settings-help">Use a trusted HTTPS endpoint with CORS support. Do not put secrets in the URL. Raw NTP requires the PHP backend.</p></div><p id="nist-source-help" class="settings-help" hidden>NIST direct NTP requires a PHP host; GitHub Pages cannot open UDP sockets. <a href="https://time.gov/" target="_blank" rel="noopener noreferrer">Open official NIST clock</a>.</p><label class="check"><input type="checkbox" id="fallback" checked> <span id="fallback-label">Automatic same-timescale fallback</span></label>
+<label>Sync interval <select id="interval"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="0">Manual only</option></select></label></fieldset><fieldset><legend>Time and date</legend><label>Time zone <select id="zone"><option value="local">Device local time</option><option value="UTC">UTC</option><option value="America/Santiago">Santiago</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="Asia/Tokyo">Japan — Tokyo</option><option value="Pacific/Auckland">New Zealand — Auckland / Wellington / Christchurch</option><option value="Pacific/Chatham">New Zealand — Chatham Islands</option><option value="Australia/Sydney">Australia — Sydney</option><option value="Australia/Perth">Australia — Perth</option><option value="Australia/Adelaide">Australia — Adelaide</option><option value="America/Toronto">Canada — Toronto</option><option value="America/Sao_Paulo">Brazil — São Paulo</option><option value="America/Los_Angeles">USA — Los Angeles</option><option value="Europe/Berlin">Germany — Berlin</option><option value="Europe/Zurich">Switzerland — Zürich</option><option value="Asia/Kolkata">India — Kolkata</option><option value="Africa/Johannesburg">South Africa — Johannesburg</option></select></label>
 <label>Time format <select id="format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
 <label>Fractional digits <select id="digits"><option value="3">Milliseconds</option><option value="2">Centiseconds</option><option value="1">Tenths of a second</option><option value="0">None</option></select></label>
 <label class="check"><input type="checkbox" id="showDate" checked> Show date</label><label>Date format <select id="dateFormat"><option value="long">Long date</option><option value="iso">ISO 8601 (YYYY-MM-DD)</option><option value="short">Short date</option></select></label></fieldset><fieldset><legend>Clock face</legend><label>Display <select id="display"><option value="both">Analog and digital</option><option value="analog">Analog</option><option value="digital">Digital</option></select></label>
-<label>Theme <select id="theme"><option value="dark">Graphite</option><option value="light">Ivory</option><option value="amber">Amber</option><option value="midnight">Midnight</option><option value="mono">Monochrome</option><option value="forest">Forest</option></select></label>
+<label>Analog face <select id="face"><option value="custom">Custom / classic</option><option value="railway">Railway</option><option value="minimal">Minimalist</option><option value="pilot">Pilot</option><option value="diver">Diver</option><option value="roman">Roman dress</option></select></label><label>Digital face <select id="digitalStyle"><option value="mono">Precision mono</option><option value="modern">Modern</option><option value="instrument">Instrument</option></select></label><label>Theme <select id="theme"><option value="dark">Graphite</option><option value="light">Ivory</option><option value="amber">Amber</option><option value="midnight">Midnight</option><option value="mono">Monochrome</option><option value="forest">Forest</option></select></label>
 <label>Second hand movement <select id="movement"><option value="tick">Quartz · one tick per second</option><option value="sweep">Automatic · smooth sweep</option><option value="beat">Mechanical · eight steps per second</option></select></label>
 <label>Dial numerals <select id="numerals"><option value="quarters">12 / 3 / 6 / 9</option><option value="arabic">Arabic · 1–12</option><option value="roman">Roman · I–XII</option><option value="none">No numerals</option></select></label>
 <label>Dial markers <select id="markers"><option value="lines">Lines</option><option value="dots">Dots</option><option value="hours">Hour markers only</option><option value="none">None</option></select></label>
@@ -63,10 +63,10 @@
 <label>Clock size <select id="clockSize"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
 <label class="check"><input type="checkbox" id="showSeconds" checked> Show second hand</label>
 <label class="check"><input type="checkbox" id="showDiagnostics" checked> Show synchronization diagnostics</label></fieldset>
-<fieldset><legend>Sound and screen</legend><label class="check"><input type="checkbox" id="tickSound"> Audible tick-tock (optional)</label><label>Tick volume <input type="range" id="volume" min="0" max="100" value="25"></label><label class="check"><input type="checkbox" id="wakeFullscreen" checked> Keep screen awake automatically in full screen</label><label class="check"><input type="checkbox" id="keepAwake"> Keep screen awake in normal view too</label></fieldset>
+<fieldset><legend>Sound and screen</legend><label class="check"><input type="checkbox" id="tickSound"> Audible tick-tock (optional)</label><label>Tick volume <input type="range" id="volume" min="0" max="100" value="25"></label><label class="check"><input type="checkbox" id="wakeFullscreen" checked> Keep screen awake automatically in full screen</label><label class="check"><input type="checkbox" id="keepAwake" checked> Keep screen awake in normal view</label></fieldset>
 <button type="button" id="reset">Restore defaults</button>
-<div class="actions"><button value="cancel">Cancel</button><button value="save" class="primary">Apply</button></div>
+<div class="actions"><button value="cancel" formnovalidate>Cancel</button><button value="save" class="primary">Apply</button></div>
 </form>
 </dialog>
-<script type="module" src="assets/v0.4.2/app.js"></script>
+<script type="module" src="assets/v0.5.0/app.js"></script>
 </body></html>

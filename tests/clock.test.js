@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/v0.4.2/clock.js';
+import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/v0.5.0/clock.js';
 const response={state:'synchronized',source:'nist',sendMs:100010,receiveMs:100000,uncertaintyMs:4,sampleAgeMs:0};
 test('compensates HTTP delay minus backend processing',()=>{
  const r=measure(response,10,50);
@@ -29,4 +29,10 @@ test('quartz is stepped, mechanical is quantized, sweep is continuous',()=>{
  assert.equal(secondPosition(42,999,'beat'),42.875);
  assert.equal(secondPosition(42,500,'sweep'),42.5);
  assert.equal(secondPosition(43,0,'tick'),43);
+});
+
+test('New Zealand and Chatham use their actual zone offsets',()=>{
+  const epoch=Date.UTC(2027,0,1);
+  assert.equal(timeParts(epoch,'Pacific/Auckland','24').hms,'13:00:00');
+  assert.equal(timeParts(epoch,'Pacific/Chatham','24').hms,'13:45:00');
 });
