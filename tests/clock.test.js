@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/v0.5.0/clock.js';
+import {measure,clockNow,choose,timeParts,secondPosition} from '../public/assets/v0.5.1/clock.js';
 const response={state:'synchronized',source:'nist',sendMs:100010,receiveMs:100000,uncertaintyMs:4,sampleAgeMs:0};
 test('compensates HTTP delay minus backend processing',()=>{
  const r=measure(response,10,50);
