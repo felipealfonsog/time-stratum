@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {webMeasure} from '../public/assets/v0.5.2/web-time.js';
+import {webMeasure} from '../public/assets/v0.5.3/web-time.js';
 const epoch=Date.UTC(2027,0,1);
 const exact={unixtime_ms:epoch,reference:{synced:true,host:'ptbtime1.ptb.de',stratum:2,uncertainty_ms:3.5,status_age_s:28}};
 test('HTTPS atomic reference compensates RTT and retains reported upstream metadata',()=>{
@@ -16,7 +16,7 @@ test('fallback UTC parses fractions without pretending upstream is known',()=>{
  assert.throws(()=>webMeasure('timeapi',{timeZone:'Europe/London',dateTime:'2027-01-01T00:00:00'},0,100));
 });
 
-import {customEndpoint,customMeasure} from '../public/assets/v0.5.2/web-time.js';
+import {customEndpoint,customMeasure} from '../public/assets/v0.5.3/web-time.js';
 test('additional HTTPS sources return time without invented upstream metadata',()=>{
   const a=webMeasure('analogue',{timezone:'UTC',unixMs:epoch},0,100);
   const b=webMeasure('utctime',{utc_iso:'2027-01-01T00:00:00Z'},0,100);
